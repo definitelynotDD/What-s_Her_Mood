@@ -24,6 +24,7 @@ tab's `postgres_changes` listeners the way Realtime would).
 | `mood.test.mjs` | The mood on today: every phase has an emoji and a mascot face, day 25 of 26 shows 🥺 and the worried apple on both phones, her new period start flips his screen live, no data shows no emoji | ~5 s |
 | `week.test.mjs` | The week calendar on today: which phase each day gets (this week, next, past cycles, before any data, already late), Sunday- or Monday-first by locale, today filled in, the period predicted ahead, ‹ › and back, her new start showing live on his phone, a 340 px phone | ~10 s |
 | `profile.test.mjs` | Stage 4 in the real app: her daily question (save, skip, one a day, ask another, phase questions first), editing what he sees, his read-only view with "on days like today", live updates, missing tables | ~15 s |
+| `removals.test.mjs` | A removed to-do, period date or answer leaves her screen and his without a reload | ~5 s |
 | `questions.test.mjs` | Which question comes next, and that the question bank is well formed. Plain Node | <1 s |
 | `celebrate-dates.test.mjs` | Which days celebrate and for how long. Plain Node, no browser | <1 s |
 | `public-files.test.mjs` | `whm-site/` (all of it is downloadable from the live site) holds only app files: no notes, deploy steps or SQL. Plain Node | <1 s |
@@ -50,6 +51,8 @@ things on purpose:
 - `dropOutCandidates`: drop ICE candidates.
 - `killChannels()`: what Realtime does when a token expires.
 - `errorChannels(ms)`: a channel error.
-- `emitChange(table, row)`: a database change.
+- `emitChange(table, row)`: a row added or edited.
+- `emitDelete(table, row)`: a row removed. Like Supabase, it carries only the
+  primary key, so a listener filtered on another column never hears it.
 - `failTables`: tables that answer with an error (set `window.__failTables`
   in an init script), e.g. to test a deploy that beat its migration.

@@ -303,7 +303,10 @@ arrives" hint.
 **Realtime.** All three tables are on the `supabase_realtime` publication.
 `tracker.js` subscribes to the *her-user's* uid regardless of who's viewing —
 so when SHE logs a period start on her phone, HIS phone's phase pill flips
-without a refresh, and vice versa for a checked-off to-do.
+without a refresh, and vice versa for a checked-off to-do. Subscribe to a
+table of her rows with `realtime.js` `onRowsChanged()`: Supabase sends a DELETE
+with only the primary key, so a listener filtered on `user_id` never hears a
+removal (it needs a second, unfiltered DELETE listener).
 
 **Mounting.** The tracker lives inside the paired-box on `#screen-app`. It
 mounts when the pair completes and unmounts on sign-out. Views branch on the

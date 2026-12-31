@@ -7,7 +7,7 @@
 // to her — RLS gives the partner no access at all.
 // ─────────────────────────────────────────────────────────────
 import { supabase } from "./supabase-init.js";
-import { keepSubscribed, onlyWhenChanged } from "./realtime.js";
+import { keepSubscribed, onRowsChanged, onlyWhenChanged } from "./realtime.js";
 import { SKIP_DAYS, addDays } from "./questions.js";
 
 export async function fetchEntries(userId) {
@@ -51,8 +51,7 @@ export function watchEntries(userId, cb) {
 
   load();
   const sub = keepSubscribed("profile:" + userId, {
-    setup: (ch) => ch.on("postgres_changes",
-        { event: "*", schema: "public", table: "profile_entries", filter: "user_id=eq." + userId },
+    setup: (ch) => onRowsChanged(ch, "profile_entries", userId,
         async () => { list = await fetchEntries(userId); push(); }),
     // Changes made before/while the channel was down are never replayed — re-read.
     onJoin: load,

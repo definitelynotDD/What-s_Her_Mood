@@ -6,7 +6,7 @@
 // the same RLS pattern used by cycle_settings. Realtime keeps both in sync.
 // ─────────────────────────────────────────────────────────────
 import { supabase } from "./supabase-init.js";
-import { keepSubscribed, onlyWhenChanged } from "./realtime.js";
+import { keepSubscribed, onRowsChanged, onlyWhenChanged } from "./realtime.js";
 
 export async function fetchTodos(userId) {
   const { data, error } = await supabase
@@ -53,8 +53,7 @@ export function watchTodos(userId, cb) {
 
   load();
   const sub = keepSubscribed("todos:" + userId, {
-    setup: (ch) => ch.on("postgres_changes",
-        { event: "*", schema: "public", table: "todos", filter: "user_id=eq." + userId },
+    setup: (ch) => onRowsChanged(ch, "todos", userId,
         async () => { list = await fetchTodos(userId); push(); }),
     // Changes made before/while the channel was down are never replayed — re-read.
     onJoin: load,

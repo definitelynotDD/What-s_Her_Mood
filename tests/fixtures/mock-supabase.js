@@ -61,10 +61,31 @@ class MockChannel {
 }
 ctl.killChannels = () => [...ctl.live].forEach((c) => c.serverClose());
 ctl.errorChannels = (recoverMs) => [...ctl.live].forEach((c) => c.serverError(recoverMs));
-ctl.emitChange = (table, row) => [...ctl.live].forEach((c) => {
-  if (c.state !== "joined") return;
-  c.handlers.forEach((h) => { if (h.type === "postgres_changes" && h.filter.table === table) h.cb({ new: row }); });
-});
+// Postgres changes, with the server's rules for who gets what: a listener hears
+// its own event type, and only rows its filter matches. A DELETE carries just
+// the primary key (default replica identity), so a filter on any other column
+// never matches one: https://supabase.com/docs/guides/realtime/postgres-changes
+const PRIMARY_KEY = { cycle_settings: ["user_id"], question_history: ["user_id", "question_id"] };  // the rest: id
+function passes(filter, row) {
+  if (!filter) return true;
+  const [, col, val] = filter.match(/^(\w+)=eq\.(.*)$/);
+  return col in row && String(row[col]) === val;
+}
+function emit(table, eventType, row, payload) {
+  [...ctl.live].forEach((c) => {
+    if (c.state !== "joined") return;
+    c.handlers.forEach((h) => {
+      if (h.type !== "postgres_changes" || h.filter.table !== table) return;
+      if (h.filter.event !== "*" && h.filter.event !== eventType) return;
+      if (passes(h.filter.filter, row)) h.cb({ eventType, ...payload });
+    });
+  });
+}
+ctl.emitChange = (table, row, eventType = "UPDATE") => emit(table, eventType, row, { new: row, old: {} });
+ctl.emitDelete = (table, row) => {
+  const old = Object.fromEntries((PRIMARY_KEY[table] || ["id"]).map((c) => [c, row[c]]));
+  emit(table, "DELETE", old, { new: {}, old });
+};
 window.__db = window.__db || {};
 // Tables that answer every query with an error (e.g. not created yet). Set
 // window.__failTables in an init script, or change it live.
@@ -108,7 +129,7 @@ function query(table) {
         changed.push(...rows().filter(match));
         window.__db[table] = rows().filter((r) => !match(r));
       }
-      setTimeout(() => changed.forEach((r) => ctl.emitChange(table, { ...r })), 0);
+      setTimeout(() => changed.forEach((r) => (op === "delete" ? ctl.emitDelete(table, { ...r }) : ctl.emitChange(table, { ...r }))), 0);
       return Promise.resolve({ data: null, error: null }).then(res, rej);
     },
   };

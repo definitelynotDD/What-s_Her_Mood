@@ -238,7 +238,7 @@ const tests = {
     });
     try { await wait(P, () => window.__lists.at(-1) === "milk,flowers", null, 8000); } catch (e) { console.log("  lists:", JSON.stringify(await P.evaluate(() => [window.__lists, window.__mock.channelsCreated, [...window.__mock.live].map((c) => c.topic + ":" + c.state)]))); throw e; }
     // and live updates flow again on the rebuilt channel
-    await P.evaluate(() => { window.__db.todos.push({ id: "3", user_id: "her", title: "tea", done: false }); window.__mock.emitChange("todos", {}); });
+    await P.evaluate(() => { const row = { id: "3", user_id: "her", title: "tea", done: false }; window.__db.todos.push(row); window.__mock.emitChange("todos", row); });
     await wait(P, () => window.__lists.at(-1) === "milk,flowers,tea");
     const created = await P.evaluate(() => { window.__unsub(); return { created: window.__mock.channelsCreated, live: window.__mock.live.size }; });
     if (created.created !== 2 || created.live !== 0) throw new Error("expected 1 rebuild and clean close: " + JSON.stringify(created));

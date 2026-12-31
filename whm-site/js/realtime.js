@@ -124,6 +124,17 @@ export function keepSubscribed(name, { params, setup, onJoin } = {}) {
   };
 }
 
+// Call cb whenever one of userId's rows in `table` is added, edited or removed.
+// Use inside keepSubscribed()'s setup, and re-fetch in cb. Removals need their
+// own listener with no filter: Supabase sends a DELETE with only the primary
+// key, so one filtered on user_id never arrives. It fires for anyone's removal
+// (it carries just an id), which costs a re-read that onlyWhenChanged() absorbs.
+export function onRowsChanged(ch, table, userId, cb) {
+  return ch
+    .on("postgres_changes", { event: "*", schema: "public", table, filter: "user_id=eq." + userId }, cb)
+    .on("postgres_changes", { event: "DELETE", schema: "public", table }, cb);
+}
+
 // Wrap a data callback so it only fires when the value actually changed
 // (compared as key-sorted JSON). Re-fetching after every (re)join is then free.
 export function onlyWhenChanged(cb) {

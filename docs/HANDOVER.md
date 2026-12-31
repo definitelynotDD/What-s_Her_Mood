@@ -259,7 +259,10 @@ shower and a banner (header + cozy room) for the day, tap to replay. Entries:
 with `{since}` ("11 months" / "1 year 2 months"), `{months}`, `{years}`, `{year}`
 (the calendar year). New Year (1 Jan, India midnight) is built into the code
 (`BUILT_IN`), needs no config, and previews with `?celebrate=01-01`; a
-configured day on the same date wins. The
+configured day on the same date wins. Tapping the banner also plays the show
+on the partner's screen with a "<name> set off fireworks ♡" note, both ways
+(`fireworks-sync.js`: a broadcast, not stored, so only while they have the app
+open; opening the app is not sent). The
 app watches the clock while open, so the show starts at midnight even mid-call
 (held until the tab is visible) and the banner leaves when the day ends.
 Nothing before/on the start date; days past a month's end land on its last

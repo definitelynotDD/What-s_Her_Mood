@@ -7,6 +7,7 @@ import { openHangout, closeHangout, hangoutActive, setHangoutMini } from "./hang
 import { mountTracker, unmountTracker } from "./tracker.js";
 import { mountMascot } from "./mascot.js";
 import { startCelebrations, stopCelebrations } from "./celebrate.js";
+import { openFireworksSync } from "./fireworks-sync.js";
 
 const $ = (sel) => document.querySelector(sel);
 const show = (el) => { if (el) el.hidden = false; };
@@ -127,7 +128,8 @@ async function renderUserRow(row) {
   if (wasPaired && !currentPairing)  setSubview("pair");
   // Special days: fireworks + banner on load, and at midnight if the app is
   // already open — cozy room included (see celebrate.js).
-  if (currentPairing) startCelebrations();
+  if (currentPairing) startCelebrations({ pair: currentPairing, openSync: openFireworksSync });
+  else stopCelebrations();
   // Tabs are gated on paired-ness; re-evaluate the chrome now that state changed.
   showScreen(currentScreen);
 }

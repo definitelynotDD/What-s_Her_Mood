@@ -54,6 +54,24 @@
 .cel-banner-sm .cel-banner-text { font-size: 18px; }
 .cel-banner:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(194, 136, 47, 0.35); }
 
+/* who set the fireworks off: small pill at the top, never blocks taps */
+.cel-note {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 61;
+  max-width: calc(100vw - 32px);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #2f4a33;
+  color: #fffaf0;
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
 .wm-heart {
   position: absolute;
   /* left + top come from JS (percent-based on the stage) so each heart starts

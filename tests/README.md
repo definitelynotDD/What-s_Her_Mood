@@ -29,6 +29,7 @@ tab's `postgres_changes` listeners the way Realtime would).
 | `public-files.test.mjs` | `whm-site/` (all of it is downloadable from the live site) holds only app files: no notes, deploy steps or SQL. Plain Node | <1 s |
 | `celebrate.test.mjs` | Special-day banner and fireworks in the real app | ~15 s |
 | `celebrate-clock.test.mjs` | Same, on a fake clock: midnight IST mid-call, the banner leaving at day's end, phones in other time zones | ~30 s |
+| `celebrate-sync.test.mjs` | Tapping the banner plays the fireworks on the partner's phone too, both ways, also after the live channel drops; opening the app and previews send nothing | ~25 s |
 
 Run part of it:
 

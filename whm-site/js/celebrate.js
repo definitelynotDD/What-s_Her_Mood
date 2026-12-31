@@ -29,6 +29,9 @@
 // clock, so the show starts at midnight even in the middle of a call, and the
 // banner goes away when the day ends.
 //
+// Tapping the banner also sets the show off on your partner's screen, with a
+// note saying who did it (fireworks-sync.js). Previews stay on your own screen.
+//
 // Preview any day: add ?celebrate to the URL (or ?celebrate=11-21 for a
 // specific entry). Only runs for a signed-in, paired couple.
 // ─────────────────────────────────────────────────────────────
@@ -51,6 +54,12 @@ let midnightTimer = null;
 let fallbackTimer = null;
 let running = false;
 let showWaitingForTab = false;
+let pair = null;            // { me, partner, partnerName }
+let openSync = null;        // openFireworksSync, passed in by main.js
+let sync = null;            // open only while a (non-preview) day is on
+let lastSent = 0;
+let partnerWaiting = false; // partner tapped while this tab was hidden
+let noteTimer = null;
 
 function parseDay(s) {
   const m = /^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(String(s || "").trim());
@@ -140,19 +149,27 @@ const configured = () => (window.WHM_CONFIG && window.WHM_CONFIG.celebrations) |
 const withBuiltIn = (days) => [...(Array.isArray(days) ? days : []), ...BUILT_IN];
 const list = () => withBuiltIn(configured());
 
-// Call once the couple is signed in and paired (safe to call repeatedly).
-export function startCelebrations() {
-  if (started) return;
+// Call once the couple is signed in and paired (safe to call repeatedly: a
+// later call just picks up a changed partner or name).
+export function startCelebrations(opts = {}) {
+  const samePair = pair && opts.pair && pair.me === opts.pair.me && pair.partner === opts.pair.partner;
+  pair = opts.pair || null;
+  openSync = opts.openSync || null;
+  if (!samePair) closeSync();
+  if (started) { updateSync(); return; }
   started = true;
   check();
   armMidnightTimer();
   fallbackTimer = setInterval(check, FALLBACK_CHECK_MS);
 }
 
-// Signed out: banners down, timers off.
+// Signed out or unpaired: banners down, timers off.
 export function stopCelebrations() {
   started = false;
   currentKey = null;
+  closeSync();
+  pair = null;
+  hideNote();
   clearTimeout(midnightTimer);
   clearInterval(fallbackTimer);
   setBanners(null);
@@ -165,6 +182,7 @@ function check() {
   if (key === currentKey) return;
   currentKey = key;
   setBanners(c);
+  updateSync();
   if (c) runShow();          // app opened on the day, or the day just began
 }
 
@@ -173,8 +191,65 @@ function setBanners(c) {
     b.hidden = !c;
     if (!c) return;
     b.querySelector(".cel-banner-text").textContent = c.title;
-    b.onclick = runShow;
+    b.onclick = onBannerTap;
   });
+}
+
+function updateSync() {
+  const want = started && currentKey && currentKey !== "preview" && pair && openSync;
+  if (want && !sync) sync = openSync(pair, onPartnerFireworks);
+  if (!want) closeSync();
+}
+
+function closeSync() {
+  if (sync) sync.close();
+  sync = null;
+}
+
+const partnerName = () => (pair && pair.partnerName) || "your partner";
+
+function onBannerTap() {
+  runShow();
+  const now = Date.now();
+  if (!sync || now - lastSent < SHOW_MS) return;   // one per show, however fast you tap
+  lastSent = now;
+  // Say it's shared, so nobody is surprised that the other person can see it.
+  Promise.resolve(sync.send())
+    .then((res) => { if (res === "ok") showNote("shared with " + partnerName() + " ♡"); })
+    .catch(() => {});
+}
+
+function onPartnerFireworks() {
+  if (!currentKey) return;
+  if (document.visibilityState === "hidden") {     // keep it for when you're back
+    if (partnerWaiting) return;
+    partnerWaiting = true;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", onVisible);
+      partnerWaiting = false;
+      onPartnerFireworks();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return;
+  }
+  showNote(partnerName() + " set off fireworks ♡");
+  runShow();
+}
+
+function showNote(text) {
+  hideNote();
+  const el = document.createElement("div");
+  el.className = "cel-note";
+  el.setAttribute("role", "status");
+  el.textContent = text;
+  document.body.appendChild(el);
+  noteTimer = setTimeout(hideNote, SHOW_MS);
+}
+
+function hideNote() {
+  clearTimeout(noteTimer);
+  document.querySelectorAll(".cel-note").forEach((el) => el.remove());
 }
 
 // Wake up right after the next midnight in any configured zone (and locally).

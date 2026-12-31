@@ -19,6 +19,10 @@
 //   timeZone  IANA zone whose midnight starts the day; default = the viewer's
 //   title     {since} → "11 months" / "1 year" / "1 year 2 months",
 //             {months} / {years} → plain numbers. Needs the year in `date`.
+//             {year} → the calendar year of the day itself, e.g. "2027".
+//
+// New Year (BUILT_IN below) is always on: it's no secret, so it needs no config.
+// A configured day that falls on the same date wins.
 //
 // Nothing shows before (or on) the start date itself. Days past a month's end
 // (e.g. the 31st) land on its last day. While the app is open it watches the
@@ -35,6 +39,9 @@ const COLORS = ["#4F6E4A", "#C2882F", "#B96B49", "#7C5680", "#3F7A77", "#E08A7A"
 // The default heart colours include white/blush for the dark video stage;
 // on the cream page those vanish, so the shower uses the stronger warm ones.
 const HEART_COLORS = ["#E08A7A", "#B96B49", "#C2882F", "#7C5680"];
+const BUILT_IN = [
+  { date: "01-01", timeZone: "Asia/Kolkata", title: "happy new year {year} ♡" },
+];
 const SHOW_MS = 7000;
 const FALLBACK_CHECK_MS = 60 * 1000;   // catches sleep/wake and throttled timers
 
@@ -86,6 +93,7 @@ function describe(entry, t, months) {
   title = fill("since", months > 0 ? sinceText(months) : "")(title);
   title = fill("months", months > 0 ? String(months) : "")(title);
   title = fill("years", months >= 12 ? String(Math.floor(months / 12)) : "")(title);
+  title = fill("year", String(t.y))(title);
   title = title.replace(/\s{2,}/g, " ").trim();
   return { title, key: [t.y, t.m, t.d, title].join("|") };
 }
@@ -115,18 +123,22 @@ function previewFor(list) {
   const q = new URLSearchParams(location.search);
   if (!q.has("celebrate")) return null;
   const want = parseDay(q.get("celebrate"));
-  for (const entry of Array.isArray(list) ? list : []) {
+  // Built-in days only when asked for by date: plain ?celebrate shows yours.
+  for (const entry of want ? withBuiltIn(list) : Array.isArray(list) ? list : []) {
     const p = parseDay(entry && entry.date);
     if (!p || (want && (p.day !== want.day || (entry.every !== "month" && p.month !== want.month)))) continue;
     // Pretend it's the next real occurrence so {since} reads sensibly.
     const t = partsIn(entry.timeZone, new Date());
+    if (entry.every !== "month" && (t.m > p.month || (t.m === p.month && t.d > p.day))) t.y += 1;
     const months = p.year ? Math.max(1, (t.y - p.year) * 12 + (t.m - p.month)) : 0;
     return { ...describe(entry, t, entry.every === "month" ? months : Math.max(12, months - (months % 12))), key: "preview" };
   }
   return { title: "happy day ♡ (preview)", key: "preview" };
 }
 
-const list = () => (window.WHM_CONFIG && window.WHM_CONFIG.celebrations) || [];
+const configured = () => (window.WHM_CONFIG && window.WHM_CONFIG.celebrations) || [];
+const withBuiltIn = (days) => [...(Array.isArray(days) ? days : []), ...BUILT_IN];
+const list = () => withBuiltIn(configured());
 
 // Call once the couple is signed in and paired (safe to call repeatedly).
 export function startCelebrations() {
@@ -148,7 +160,7 @@ export function stopCelebrations() {
 
 function check() {
   if (!started) return;
-  const c = previewFor(list()) || celebrationFor(list());
+  const c = previewFor(configured()) || celebrationFor(list());
   const key = c ? c.key : null;
   if (key === currentKey) return;
   currentKey = key;

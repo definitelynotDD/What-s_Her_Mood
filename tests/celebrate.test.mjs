@@ -14,8 +14,9 @@ const todayMMDD = pad(today.getMonth() + 1) + "-" + pad(today.getDate());
 const other = new Date(today.getTime() + 40 * 864e5);
 const otherMMDD = pad(other.getMonth() + 1) + "-" + pad(other.getDate());
 
-async function app({ celebrations, query = "", reducedMotion = "no-preference", viewport = { width: 420, height: 860 } }) {
+async function app({ celebrations, query = "", reducedMotion = "no-preference", clockAt = null, viewport = { width: 420, height: 860 } }) {
   const ctx = await b.newContext({ viewport, reducedMotion });
+  if (clockAt) await ctx.clock.install({ time: new Date(clockAt) });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push("PAGEERROR " + e.message));
   await p.route("**/config.js", configWith(celebrations));
@@ -54,7 +55,7 @@ const canvasInk = (p) => p.evaluate(() => {   // non-transparent pixels drawn by
 }
 // 2) not today
 {
-  const { p, ctx } = await app({ celebrations: [{ date: otherMMDD, title: "nope" }] });
+  const { p, ctx } = await app({ celebrations: [{ date: "09-01", title: "nope" }], clockAt: "2026-07-05T06:00:00Z" });   // fixed: New Year is built in
   await p.waitForTimeout(1200);
   const s = await state(p);
   check("nothing on other days", !s.banner && !s.layer, s);

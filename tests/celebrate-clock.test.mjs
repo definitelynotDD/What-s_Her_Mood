@@ -14,14 +14,14 @@ const CELEB = [
   { date: "2025-12-10", every: "month", timeZone: "Asia/Kolkata", title: "happy {since} ♡" },
 ];
 
-async function app(clockAt, { viewport = { width: 420, height: 860 }, timezoneId = "UTC" } = {}) {
+async function app(clockAt, { viewport = { width: 420, height: 860 }, timezoneId = "UTC", query = "" } = {}) {
   const ctx = await b.newContext({ viewport, timezoneId, permissions: ["camera", "microphone"] });
   await ctx.clock.install({ time: new Date(clockAt) });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push("PAGEERROR " + e.message));
   await p.route("**/config.js", configWith(CELEB));
   await p.addInitScript(PAIRED_DB);
-  await p.goto(`${origin}/index.html`);
+  await p.goto(`${origin}/index.html${query}`);
   await p.waitForFunction(() => !document.getElementById("paired-box").hidden, null, { timeout: 10000 });
   return { p, ctx };
 }
@@ -77,6 +77,31 @@ const st = (p) => p.evaluate(() => ({
   await p.waitForTimeout(800);
   const s = await st(p);
   check("ordinary day: nothing", !s.header && !s.show, s);
+  await ctx.close();
+}
+// F) New Year is built in: midnight IST with the app open, then gone on the 2nd
+{
+  const { p, ctx } = await app("2026-12-31T18:29:56Z");        // Dec 31, 23:59:56 IST
+  const before = await st(p);
+  check("23:59 IST on Dec 31: nothing yet", !before.header && !before.show, before);
+  await p.waitForFunction(() => !!document.querySelector(".cel-layer") && !document.getElementById("cel-banner").hidden, null, { timeout: 15000 });
+  const s = await st(p);
+  check("00:00 IST on Jan 1: New Year show + banner", s.header === "happy new year 2027 ♡" && s.show, s);
+  await ctx.close();
+}
+{
+  const { p, ctx } = await app("2027-01-01T18:30:30Z");        // Jan 2, 00:00:30 IST
+  await p.waitForTimeout(800);
+  const s = await st(p);
+  check("Jan 2: New Year is over", !s.header && !s.show, s);
+  await ctx.close();
+}
+// G) Previewing it on any other day
+{
+  const { p, ctx } = await app("2026-10-25T06:00:00Z", { query: "?celebrate=01-01" });
+  await p.waitForTimeout(800);
+  const s = await st(p);
+  check("?celebrate=01-01 previews the coming New Year", s.header === "happy new year 2027 ♡" && s.show, s);
   await ctx.close();
 }
 check("no page errors", errs.length === 0, errs);

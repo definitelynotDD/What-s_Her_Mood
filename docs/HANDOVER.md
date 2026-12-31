@@ -256,7 +256,10 @@ also work. Falls back to `config.webrtc.iceServers` on any error.
 10 Dec 2025) a signed-in, paired couple gets a 7 s canvas fireworks + heart
 shower and a banner (header + cozy room) for the day, tap to replay. Entries:
 `{date:"YYYY-MM-DD", every:"month"|"year", timeZone:"Asia/Kolkata", title}`
-with `{since}` ("11 months" / "1 year 2 months"), `{months}`, `{years}`. The
+with `{since}` ("11 months" / "1 year 2 months"), `{months}`, `{years}`, `{year}`
+(the calendar year). New Year (1 Jan, India midnight) is built into the code
+(`BUILT_IN`), needs no config, and previews with `?celebrate=01-01`; a
+configured day on the same date wins. The
 app watches the clock while open, so the show starts at midnight even mid-call
 (held until the tab is visible) and the banner leaves when the day ends.
 Nothing before/on the start date; days past a month's end land on its last
